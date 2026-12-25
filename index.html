@@ -1,0 +1,118 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080808"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>AIC Anomaliedatenbank</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#080808;color:#F2F2F2;font:17px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:auto;padding:16px}
+h1,h2,nav,button{font-family:"Avenir Next Condensed","Roboto Condensed",Bahnschrift,sans-serif}
+h1{font-size:1.7rem;border-bottom:2px solid #8B0000;margin:0 0 16px}h2{font-size:1.2rem}
+.logo{display:block;width:min(70vw,260px);margin:auto}
+input,textarea,select,button{font:inherit;width:100%;min-height:50px;margin:4px 0 12px;padding:10px 14px;background:#181818;color:#F2F2F2;border:1px solid #303030;border-radius:3px}
+textarea{min-height:100px}#raw{min-height:200px}
+button{background:#8B0000;border-color:#C00000;font-weight:600;cursor:pointer}button.alt{background:#181818;border-color:#303030}
+:focus-visible{outline:2px solid #C00000}
+.card{display:block;text-align:left;background:#181818;border:1px solid #303030;border-left:4px solid #C00000;padding:12px;margin-bottom:10px}
+.stats{display:flex;gap:10px}.stats div{flex:1}.stats b{display:block;font-size:2rem}
+.val{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid #303030}
+small,dt{color:#aaa}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#181818;border-top:1px solid #8B0000;padding-bottom:env(safe-area-inset-bottom)}
+nav button{margin:0;border:0;background:none;min-height:64px;padding:4px;font-size:.85rem}nav .on{background:#8B0000}
+#splash{position:fixed;inset:0;background:#080808;z-index:9;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;animation:in .6s}
+#splash i{width:200px;height:3px;background:#C00000;transform-origin:left;animation:load 1.8s linear}
+@keyframes in{from{opacity:0}}@keyframes load{from{transform:scaleX(0)}}
+</style></head><body>
+<div id="splash" hidden><img class="logo" src="logo.jpg" alt="AIC-Logo"><p>ANOMALOUS INVESTIGATION &amp; CONTAINMENT</p><i></i></div>
+<main id="app"></main><nav id="nav" hidden></nav>
+<script src="parser.js"></script>
+<script>
+const $=s=>document.querySelector(s),app=$('#app'),nav=$('#nav');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let db,user=sessionStorage.getItem('user');
+const wait=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const store=(n,m='readonly')=>db.transaction(n,m).objectStore(n);
+const mine=()=>wait(store('scps').index('user').getAll(user));
+const on=(id,fn)=>$('#'+id).onclick=fn;
+const PIN=v=>/^\d{4}$/.test(v);
+const pinInput=(id,label)=>`<label>${label}<input id="${id}" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>`;
+
+function login(){
+  nav.hidden=true;
+  app.innerHTML=`<img class="logo" src="logo.jpg" alt="AIC-Logo"><label>Benutzername<input id="u" autocapitalize="none"></label>${pinInput('p','PIN (4 Ziffern)')}
+  <button id="in">Anmelden</button><button id="reg" class="alt">Profil registrieren</button><small>Lokaler Zugangsschutz, keine sichere Verschlüsselung.</small>`;
+  const enter=n=>{user=n;sessionStorage.setItem('user',n);go('dash')};
+  on('in',async()=>{const x=await wait(store('users').get($('#u').value.trim().toLowerCase()));x&&x.pin===$('#p').value?enter(x.name):alert('Benutzername oder PIN ist falsch.')});
+  on('reg',async()=>{const name=$('#u').value.trim().toLowerCase(),pin=$('#p').value;
+    if(!name||!PIN(pin))return alert('Bitte Benutzername und 4 Ziffern eingeben.');
+    try{await wait(store('users','readwrite').add({name,pin}));enter(name)}catch{alert('Dieser Benutzername ist vergeben.')}});
+}
+const TABS={dash:'Dashboard',list:'Datenbank',new:'Neues SCP',arch:'Archiv',set:'Einstellungen'};
+const card=e=>`<button class="card" data-id="${e.id}"><b>${esc(e.num)}</b> ${esc(e.name)}<br><small>${esc(e.cls||'Klasse offen')}, Gefahr: ${esc(e.danger||'offen')}</small></button>`;
+const bind=all=>app.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>detail(all.find(e=>e.id==b.dataset.id)));
+
+async function go(v){
+  if(!user)return login();
+  nav.hidden=false;scrollTo(0,0);
+  nav.innerHTML=Object.entries(TABS).map(([k,t])=>`<button data-v="${k}" class="${k===v?'on':''}">${t}</button>`).join('');
+  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+  const all=await mine();
+  if(v==='dash'){
+    app.innerHTML=`<h1>Dashboard</h1><p><small>Angemeldet: ${esc(user)}</small></p><div class="stats"><div class="card"><b>${all.length}</b>SCPs gesamt</div><div class="card"><b>${all.filter(e=>e.archived).length}</b>Archiviert</div></div>
+    <button id="add">Neues SCP registrieren</button><h2>Zuletzt hinzugefügt</h2>${[...all].sort((a,b)=>b.created.localeCompare(a.created)).slice(0,5).map(card).join('')||'<p>Noch keine Einträge.</p>'}`;
+    on('add',()=>go('new'));bind(all);
+  }else if(v==='list'||v==='arch'){
+    app.innerHTML=`<h1>${v==='list'?'SCP-Datenbank':'Archiv'}</h1><input id="q" type="search" placeholder="Nummer oder Name suchen"><div id="res"></div>`;
+    const draw=()=>{const q=$('#q').value.toLowerCase();
+      $('#res').innerHTML=all.filter(e=>!!e.archived===(v==='arch')&&(e.num+' '+e.name).toLowerCase().includes(q)).sort((a,b)=>a.num.localeCompare(b.num,'de',{numeric:true})).map(card).join('')||'<p>Keine Einträge gefunden.</p>';bind(all)};
+    $('#q').oninput=draw;draw();
+  }else if(v==='new'){
+    app.innerHTML=`<h1>Neues SCP</h1><label>Alles in ein Feld schreiben<textarea id="raw" placeholder="SCP-173. Ein anomales Betonwesen …"></textarea></label><button id="scan">Erkennen und prüfen</button>`;
+    on('scan',()=>{const t=$('#raw').value.trim();t?form(parseSCP(t)):alert('Bitte zuerst Text eingeben.')});
+  }else settings(all);
+}
+function form(e){
+  app.innerHTML=`<h1>${e.id?'SCP bearbeiten':'Angaben prüfen'}</h1>`+Object.entries(FIELDS).map(([k,l])=>`<label>${l}${['num','name','cls','danger'].includes(k)?`<input id="f_${k}" value="${esc(e[k])}" ${k==='cls'?'list="cl"':k==='danger'?'list="dl"':''}>`:`<textarea id="f_${k}">${esc(e[k])}</textarea>`}</label>`).join('')+
+  `<datalist id="cl">${CLASSES.map(c=>`<option>${c}`).join('')}</datalist><datalist id="dl"><option>Niedrig<option>Mittel<option>Hoch<option>Extrem</datalist><button id="save">Speichern</button><button id="cancel" class="alt">Abbrechen</button>`;
+  scrollTo(0,0);
+  on('cancel',()=>e.id?detail(e):go('new'));
+  on('save',async()=>{const d={...e,user,created:e.created||new Date().toISOString()};
+    for(const k in FIELDS)d[k]=$('#f_'+k).value.trim();
+    d.num=normNum(d.num);if(!d.num)return alert('Bitte eine SCP-Nummer angeben, z. B. SCP-173.');
+    try{d.id=await wait(store('scps','readwrite').put(d));detail(d)}catch{alert(d.num+' ist bereits registriert.')}});
+}
+function detail(e){
+  scrollTo(0,0);
+  app.innerHTML=`<h1>${esc(e.num)}</h1><dl>`+Object.entries(FIELDS).slice(1).map(([k,l])=>`<dt>${l}</dt><dd class="val">${esc(e[k])||'Keine weiteren Angaben.'}</dd>`).join('')+
+  `<dt>Registriert am</dt><dd class="val">${new Date(e.created).toLocaleString('de-DE')}</dd></dl><button id="edit">Bearbeiten</button><button id="ar" class="alt">${e.archived?'Wiederherstellen':'Archivieren'}</button><button id="del" class="alt">Löschen</button>`;
+  on('edit',()=>form(e));
+  on('ar',async()=>{await wait(store('scps','readwrite').put({...e,archived:!e.archived}));go(e.archived?'list':'arch')});
+  on('del',async()=>{if(confirm(e.num+' endgültig löschen?')){await wait(store('scps','readwrite').delete(e.id));go('list')}});
+}
+function settings(all){
+  app.innerHTML=`<h1>Einstellungen</h1><h2>PIN ändern</h2>${pinInput('old','Alter PIN')}${pinInput('nw','Neuer PIN')}<button id="chg">PIN ändern</button>
+  <h2>Datensicherung</h2><button id="exp">Als JSON exportieren</button><label>JSON importieren<input id="imp" type="file" accept=".json,application/json"></label>
+  <h2>Startanimation</h2><button id="anim" class="alt">${localStorage.noSplash?'Einschalten':'Ausschalten'}</button><button id="out">Abmelden</button>`;
+  on('chg',async()=>{const x=await wait(store('users').get(user));
+    if(x.pin!==$('#old').value||!PIN($('#nw').value))return alert('Alter PIN falsch oder neuer PIN nicht vierstellig.');
+    await wait(store('users','readwrite').put({name:user,pin:$('#nw').value}));alert('PIN geändert.');go('set')});
+  on('exp',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'AIC',scps:all.map(({id,user,...e})=>e)},null,2)],{type:'application/json'}));a.download='aic-backup-'+user+'.json';a.click()});
+  $('#imp').onchange=async ev=>{try{
+    const data=JSON.parse(await ev.target.files[0].text());if(data.app!=='AIC')throw 0;
+    let ok=0,skip=0;
+    for(const x of data.scps){const d={user,archived:!!x.archived,created:isNaN(Date.parse(x.created))?new Date().toISOString():String(x.created)};
+      for(const k in FIELDS)d[k]=String(x[k]??'');d.num=normNum(d.num);
+      try{if(!d.num)throw 0;await wait(store('scps','readwrite').add(d));ok++}catch{skip++}}
+    alert(`${ok} importiert, ${skip} übersprungen (doppelt oder ohne Nummer).`);go('list');
+  }catch{alert('Das ist keine gültige AIC-Sicherung.')}};
+  on('anim',()=>{localStorage.noSplash?localStorage.removeItem('noSplash'):localStorage.noSplash=1;go('set')});
+  on('out',()=>{sessionStorage.clear();user=null;login()});
+}
+const o=indexedDB.open('aic',1);
+o.onupgradeneeded=()=>{o.result.createObjectStore('users',{keyPath:'name'});const s=o.result.createObjectStore('scps',{keyPath:'id',autoIncrement:true});s.createIndex('user','user');s.createIndex('un',['user','num'],{unique:true})};
+o.onsuccess=()=>{db=o.result;go('dash')};
+o.onerror=()=>app.textContent='Speicher nicht verfügbar. Bitte den privaten Modus verlassen.';
+if(!localStorage.noSplash&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const s=$('#splash');s.hidden=false;s.onclick=()=>s.hidden=true;setTimeout(s.onclick,1800)}
+navigator.storage?.persist?.();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
