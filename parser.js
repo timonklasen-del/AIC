@@ -1,11 +1,11 @@
 // Regelbasierte Erkennung, ohne KI
-const FIELDS={num:'SCP-Nummer',name:'Name',cls:'Objektklasse',desc:'Beschreibung',abil:'Fähigkeiten',beh:'Verhalten',danger:'Gefahrenstufe',cont:'Eindämmungsmaßnahmen',misc:'Sonstiges'};
+const FIELDS={num:'AIC-Nummer',name:'Name',cls:'Objektklasse',desc:'Beschreibung',abil:'Fähigkeiten',beh:'Verhalten',danger:'Gefahrenstufe',cont:'Eindämmungsmaßnahmen',misc:'Sonstiges'};
 const CLASSES=['Safe','Euclid','Keter','Thaumiel','Apollyon','Neutralized'];
-const normNum=s=>{const m=String(s).match(/(?:SCP[\s\-–]*)?(\d+(?:\.\d+)*)/i);return m?'SCP-'+m[1]:''};
-function parseSCP(text){
+const normNum=s=>{const m=String(s).match(/(?:(?:AIC|SCP)[\s\-–]*)?(\d+(?:\.\d+)*)/i);return m?'AIC-'+m[1]:''};
+function parseAIC(text){
   const r={};for(const k in FIELDS)r[k]='';
   const add=(k,v)=>r[k]+=(r[k]?' ':'')+v;
-  const n=text.match(/SCP[\s\-–]*\d+(?:\.\d+)*/i);
+  const n=text.match(/(?:AIC|SCP)[\s\-–]*\d+(?:\.\d+)*/i);
   if(n){r.num=normNum(n[0]);text=text.replace(n[0],'')}
   const c=text.match(new RegExp('\\b('+CLASSES.join('|')+'|Neutralisiert)\\b','i'));
   if(c)r.cls=/^neutr/i.test(c[1])?'Neutralized':CLASSES.find(x=>x.toLowerCase()===c[1].toLowerCase());
@@ -32,4 +32,4 @@ function parseSCP(text){
   if(!r.name){const m=text.match(/\b[Ee]in(?:e|er)?\s+(?:[a-zäöüß]+(?:es|er|e)\s+)?([A-ZÄÖÜ][A-Za-zÄÖÜäöüß\-]+)/);if(m)r.name=m[1]}
   return r;
 }
-if(typeof module!=='undefined')module.exports={parseSCP,normNum};
+if(typeof module!=='undefined')module.exports={parseAIC,normNum};
