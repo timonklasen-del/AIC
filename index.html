@@ -32,11 +32,19 @@ nav button{font-size:.75rem;padding:4px 1px}
 @keyframes blink{50%{background:#200}}@media(prefers-reduced-motion:reduce){#breachbox{animation:none}}
 #off{background:#000;font-family:monospace}
 .redact dd.val{background:#000;color:#000;cursor:pointer}.redact dd.val.show{color:#F2F2F2}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.cell{margin:0;border-width:3px;background:#181818}.cell.open{background:#C00000}.cell:disabled{opacity:.4}
+.ov{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;background:#080808}
+.ov h2{font-size:min(14vw,5rem);margin:0}.ov button,.ov input{max-width:320px}.red{background:#8B0000}.lock{background:repeating-linear-gradient(45deg,#3a2f00 0 30px,#080808 30px 60px)}
+.dark:not(.solid){background:radial-gradient(circle 90px at var(--x,50%) var(--y,50%),#555 0,#000 100%)}.dark:not(.solid) .sw{position:absolute;width:64px;opacity:0}
+.dark:not(.solid) .sw{opacity:1;background:#000;border-color:#000;color:#666}
+.hunt p{position:relative;top:-30vh;margin:4px}.hunt .target{position:absolute;width:72px;height:72px;border-radius:50%;font-size:2rem}.hunt .quit{position:absolute;bottom:20px}
+.glitch{animation:gl .3s steps(2) 3;filter:hue-rotate(90deg)}@keyframes gl{50%{transform:translateX(8px);filter:invert(1)}}@media(prefers-reduced-motion:reduce){.glitch{animation:none}}
 </style></head><body>
 <div id="splash" hidden><img class="logo" src="logo.jpg" alt="AIC-Logo"><p>ANOMALOUS INVESTIGATION &amp; CONTAINMENT</p><i></i></div>
 <main id="app"></main><nav id="nav" hidden></nav>
 <script src="parser.js"></script>
 <script src="records.js"></script>
+<script src="ops.js"></script>
 <script>
 const $=s=>document.querySelector(s),app=$('#app'),nav=$('#nav');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -83,13 +91,17 @@ async function go(v){
   }else if(v==='mod')modules();else settings(all);
 }
 function form(e){
-  app.innerHTML=`<h1>${e.id?'AIC bearbeiten':'Angaben prüfen'}</h1>`+Object.entries(FIELDS).map(([k,l])=>`<label>${l}${['num','name','cls','danger'].includes(k)?`<input id="f_${k}" value="${esc(e[k])}" ${k==='cls'?'list="cl"':k==='danger'?'list="dl"':''}>`:`<textarea id="f_${k}">${esc(e[k])}</textarea>`}</label>`).join('')+
+  app.innerHTML=`<h1>${e.id?'AIC bearbeiten':'Angaben prüfen'}</h1>`+Object.entries(FIELDS).map(([k,l])=>`<label>${l}${['num','name','cls','danger','cell'].includes(k)?`<input id="f_${k}" value="${esc(e[k])}" ${k==='cls'?'list="cl"':k==='danger'?'list="dl"':''}>`:`<textarea id="f_${k}">${esc(e[k])}</textarea>`}</label>`).join('')+
   `<datalist id="cl">${CLASSES.map(c=>`<option>${c}`).join('')}</datalist><datalist id="dl"><option>Niedrig<option>Mittel<option>Hoch<option>Extrem</datalist><button id="save">Speichern</button><button id="cancel" class="alt">Abbrechen</button>`;
   scrollTo(0,0);
   on('cancel',()=>e.id?detail(e):go('new'));
   on('save',async()=>{const d={...e,user,created:e.created||new Date().toISOString()};
     for(const k in FIELDS)d[k]=$('#f_'+k).value.trim();
-    d.num=normNum(d.num);if(!d.num)return alert('Bitte eine AIC-Nummer angeben, z. B. AIC-173.');
+    d.num=normNum(d.num);
+    const used=usedCells(await mine(),d.id);d.cell=d.cell.toUpperCase();
+    if(!d.cell&&!d.archived)d.cell=freeCell(wingOf(d.danger),used);
+    if(!d.archived&&used.has(d.cell))return alert('Zelle '+d.cell+' ist schon belegt.');
+    if(!d.num)return alert('Bitte eine AIC-Nummer angeben, z. B. AIC-173.');
     try{d.id=await wait(store('scps','readwrite').put(d));detail(d)}catch{alert(d.num+' ist bereits registriert.')}});
 }
 function detail(e){

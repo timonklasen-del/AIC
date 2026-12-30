@@ -1,5 +1,5 @@
 // Regelbasierte Erkennung, ohne KI
-const FIELDS={num:'AIC-Nummer',name:'Name',cls:'Objektklasse',desc:'Beschreibung',abil:'Fähigkeiten',beh:'Verhalten',danger:'Gefahrenstufe',cont:'Eindämmungsmaßnahmen',misc:'Sonstiges'};
+const FIELDS={num:'AIC-Nummer',name:'Name',cls:'Objektklasse',desc:'Beschreibung',abil:'Fähigkeiten',beh:'Verhalten',danger:'Gefahrenstufe',cont:'Eindämmungsmaßnahmen',misc:'Sonstiges',cell:'Zelle (leer = automatisch)'};
 const CLASSES=['Safe','Euclid','Keter','Thaumiel','Apollyon','Neutralized'];
 const normNum=s=>{const m=String(s).match(/(?:(?:AIC|SCP)[\s\-–]*)?(\d+(?:\.\d+)*)/i);return m?'AIC-'+m[1]:''};
 function parseAIC(text){

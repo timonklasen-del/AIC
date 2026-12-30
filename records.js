@@ -16,6 +16,7 @@ async function modules(scps){
   head('Module');const all=await recs();
   html(`<div class="grid">${Object.entries(MODS).map(([k,m])=>`<button class="card" data-m="${k}"><b>${m.t}</b><br><small>${all.filter(r=>r.type===k).length} Einträge</small></button>`).join('')}<button class="card" id="alarm"><b>Alarmzentrale</b><br><small>Alarmstufe und Breach</small></button></div>`);
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>modList(b.dataset.m));on('alarm',alarmCenter);
+  $('.grid').insertAdjacentHTML('afterbegin','<button class="card" id="cel"><b>Zellenkontrolle</b><br><small>Türen steuern</small></button><button class="card" id="op"><b>Einsatzzentrale</b><br><small>Einsätze und Sicherheitsmodus</small></button>');on('cel',cells);on('op',ops);
 }
 async function modList(k){
   const m=MODS[k],all=(await recs()).filter(r=>r.type===k).reverse();
