@@ -33,7 +33,7 @@ function ops(){
   <h2>Sicherheitsmodus</h2><button id="lock">Standort-Lockdown</button><button id="power" class="alt">Stromausfall</button><button id="nope" class="big">NICHT DRÜCKEN</button>
   <h2>Alarme</h2><div class="cells">${Object.entries(ALARMS).map(([n,[c]])=>`<button class="cell" data-a="${n}" style="background:${c}">${n}</button>`).join('')}</div>
   <h2>Knöpfe</h2><div class="cells">${Object.keys(EXTRAS).map(n=>`<button class="cell alt" data-x="${n}">${n}</button>`).join('')}</div><h2>Unbekannt</h2><p>Bei eingeschaltetem Sensor glitcht die App zufällig alle 25 bis 65 Sekunden.</p><button id="ano" class="alt">Anomalie-Sensor ${localStorage.anomaly?'ausschalten':'einschalten'}</button><button id="back" class="alt">Zurück zu den Modulen</button>`);
-  on('mis',mission);on('lock',lockdown);on('power',blackout);on('nope',destruct);on('back',()=>go('mod'));
+  extrasPanel();on('mis',mission);on('lock',lockdown);on('power',blackout);on('nope',destruct);on('back',()=>go('mod'));
   app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>alarm(b.dataset.a));app.querySelectorAll('[data-x]').forEach(b=>b.onclick=EXTRAS[b.dataset.x]);
   on('ano',()=>{localStorage.anomaly=localStorage.anomaly?'':'1';ops()});
 }
@@ -66,7 +66,7 @@ function boom(o){
 }
 const ALARMS={Feuer:['#b33a00',950,'Feuer in Sektor 4. Bitte sofort evakuieren.'],Eindringling:['#4a1d6b',600,'Unbefugte Person erkannt. Sicherheitsteam ausrücken.'],
   Strahlung:['#5c6b00',1300,'Strahlungswarnung. Schutzanzüge anlegen.'],Evakuierung:['#00456b',750,'Standort wird evakuiert. Folgen Sie den Notausgängen.']};
-function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=.9;u.pitch=.6;speechSynthesis.speak(u)}catch{}}
+function say(t,p=.6,r=.9){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';u.rate=r;u.pitch=p;speechSynthesis.speak(u)}catch{}}
 function alarm(name){
   const [c,f,text]=ALARMS[name],o=overlay('pulse',`<h2 style="font-size:min(11vw,4rem)">${name.toUpperCase()}</h2><p>${text}</p><button>Alarm beenden</button>`);
   o.style.background=c;say(text);const run=()=>beep(f,3,.2),t=setInterval(run,1600);run();

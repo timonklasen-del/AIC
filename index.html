@@ -47,12 +47,18 @@ nav button{font-size:.75rem;padding:4px 1px}
 .fog{animation:fg 3.5s}@keyframes fg{50%{background:#9aa}}
 .scan::after{content:"";position:absolute;left:0;right:0;height:5px;background:#C00000;animation:sc 1s alternate infinite}@keyframes sc{from{top:10%}to{top:90%}}
 @media(prefers-reduced-motion:reduce){.shake,.pulse,.fog,.wave,.bit,.crt{animation:none}}
+.row .x{max-width:56px}
+.room{padding:0;justify-content:flex-start;overflow-y:auto}.room svg{width:100%;max-width:640px;height:48vh;flex:none}.room .say{min-height:3.2em;margin:8px 16px;font-family:monospace;font-size:1.15rem}
+.room .qs{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:640px;padding:0 12px 24px}.room .qs button{margin:0;max-width:none}
+.room .waves,.room .eyes{opacity:0}.room.talk .waves{animation:pu 0.8s infinite;opacity:1}.room.wake .eyes{opacity:1}.room.wake .lamp{animation:fl 1.4s 2}@keyframes fl{40%,60%{opacity:.1}}.rec{animation:pu 1.6s infinite}
+@media(prefers-reduced-motion:reduce){.room *{animation:none!important}}
 </style></head><body>
 <div id="splash" hidden><img class="logo" src="logo.jpg" alt="AIC-Logo"><p>ANOMALOUS INVESTIGATION &amp; CONTAINMENT</p><i></i></div>
 <main id="app"></main><nav id="nav" hidden></nav>
 <script src="parser.js"></script>
 <script src="records.js"></script>
 <script src="ops.js"></script>
+<script src="fun.js"></script>
 <script>
 const $=s=>document.querySelector(s),app=$('#app'),nav=$('#nav');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
