@@ -39,6 +39,14 @@ nav button{font-size:.75rem;padding:4px 1px}
 .dark:not(.solid) .sw{opacity:1;background:#000;border-color:#000;color:#666}
 .hunt p{position:relative;top:-30vh;margin:4px}.hunt .target{position:absolute;width:72px;height:72px;border-radius:50%;font-size:2rem}.hunt .quit{position:absolute;bottom:20px}
 .glitch{animation:gl .3s steps(2) 3;filter:hue-rotate(90deg)}@keyframes gl{50%{transform:translateX(8px);filter:invert(1)}}@media(prefers-reduced-motion:reduce){.glitch{animation:none}}
+.shake{animation:sh .12s infinite}@keyframes sh{25%{transform:translate(var(--s),calc(var(--s)*-.5))}75%{transform:translate(calc(var(--s)*-1),var(--s))}}
+.space{background:#000;overflow:hidden}.wave{position:absolute;width:20px;height:20px;border-radius:50%;background:#ffd9a0;animation:wv 1.7s ease-out forwards}@keyframes wv{to{transform:scale(150);opacity:0}}
+.bit{position:absolute;width:10px;height:10px;background:#C00000;animation:fly 1.7s ease-out forwards}@keyframes fly{to{transform:rotate(var(--a)) translateX(var(--d));opacity:0}}
+.crt{width:100%;height:100%;background:#eee;animation:crt 1.2s forwards}@keyframes crt{50%{transform:scaleY(.005)}100%{transform:scale(0)}}
+.pulse{animation:pu 1.6s infinite}@keyframes pu{50%{filter:brightness(.4)}}
+.fog{animation:fg 3.5s}@keyframes fg{50%{background:#9aa}}
+.scan::after{content:"";position:absolute;left:0;right:0;height:5px;background:#C00000;animation:sc 1s alternate infinite}@keyframes sc{from{top:10%}to{top:90%}}
+@media(prefers-reduced-motion:reduce){.shake,.pulse,.fog,.wave,.bit,.crt{animation:none}}
 </style></head><body>
 <div id="splash" hidden><img class="logo" src="logo.jpg" alt="AIC-Logo"><p>ANOMALOUS INVESTIGATION &amp; CONTAINMENT</p><i></i></div>
 <main id="app"></main><nav id="nav" hidden></nav>
