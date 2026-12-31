@@ -52,6 +52,7 @@ nav button{font-size:.75rem;padding:4px 1px}
 .room .qs{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:640px;padding:0 12px 24px}.room .qs button{margin:0;max-width:none}
 .room .waves,.room .eyes{opacity:0}.room.talk .waves{animation:pu 0.8s infinite;opacity:1}.room.wake .eyes{opacity:1}.room.wake .lamp{animation:fl 1.4s 2}@keyframes fl{40%,60%{opacity:.1}}.rec{animation:pu 1.6s infinite}
 @media(prefers-reduced-motion:reduce){.room *{animation:none!important}}
+.scanbox{z-index:18}.scanbox video{width:min(90vw,420px);max-height:45vh;border:3px solid #C00000}
 </style></head><body>
 <div id="splash" hidden><img class="logo" src="logo.jpg" alt="AIC-Logo"><p>ANOMALOUS INVESTIGATION &amp; CONTAINMENT</p><i></i></div>
 <main id="app"></main><nav id="nav" hidden></nav>
@@ -59,6 +60,8 @@ nav button{font-size:.75rem;padding:4px 1px}
 <script src="records.js"></script>
 <script src="ops.js"></script>
 <script src="fun.js"></script>
+<script src="jsqr.js"></script>
+<script src="scan.js"></script>
 <script>
 const $=s=>document.querySelector(s),app=$('#app'),nav=$('#nav');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');

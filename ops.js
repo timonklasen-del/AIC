@@ -39,7 +39,8 @@ function ops(){
 }
 function lockdown(){
   setDoors(new Set());beep(520,5,.25);
-  const o=overlay('lock','<h2>LOCKDOWN</h2><p>Alle Zellen verriegelt. PIN zum Aufheben:</p><input type="password" inputmode="numeric" maxlength="4"><button>Aufheben</button>');
+  const o=overlay('lock','<h2>LOCKDOWN</h2><p>Alle Zellen verriegelt. PIN zum Aufheben:</p><input type="password" inputmode="numeric" maxlength="4"><button>Aufheben</button><button class="alt card-off">Mit Mastercard aufheben</button>');
+  o.querySelector('.card-off').onclick=()=>scanCard(['Mastercard'],()=>o.remove());
   o.querySelector('button').onclick=async()=>{const u=await wait(store('users').get(user));o.querySelector('input').value===u.pin?o.remove():beep(150,1,.5)};
 }
 function blackout(){

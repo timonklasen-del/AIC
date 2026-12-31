@@ -29,11 +29,6 @@ function builder(){
   app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{list.splice(b.dataset.d,1);save('alarms',list);builder()});
   on('back',()=>go('mod'));
 }
-const QA=[['Wie heißt du?',['Namen sind für Dinge, die man rufen will.','Du hast mir schon einen gegeben. In deiner Datenbank.','Ich habe ihn vergessen. Du auch bald.']],
- ['Woher kommst du?',['Von der Rückseite des Spiegels.','Zelle. Davor auch Zelle. Davor nichts.','Ich war schon hier, bevor ihr gebaut habt.']],
- ['Was willst du?',['Dass du kurz wegschaust.','Ein Fenster. Nur ein kleines.','Deinen Dienstausweis. Ich frage höflich.']],
- ['Warum bist du hier?',['Ihr glaubt, ihr habt mich gefangen. Süß.','Der Kaffee. Nein. Das war gelogen.','Weil die Tür offen war.']],
- ['Was passiert heute Nacht?',['Das Licht geht aus. Dreimal.','Zähl morgen deine Zellen.','Nichts. Schlaf ruhig. Bitte.']]];
 async function interrogation(){
   const list=(await mine()).filter(e=>!e.archived);
   head('Verhörraum');
@@ -41,7 +36,26 @@ async function interrogation(){
   on('back',()=>go('mod'));
   app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>room(list[b.dataset.i]||{num:'AIC-???',name:'Unbekannt'}));
 }
-function room(e){
+// Antworten aus der Akte
+const MOODS={friendly:{p:1.3,r:.95,pre:['Oh, Besuch!','Gern.','Hm, lass mich überlegen.'],end:['Bleibst du noch?','Du bist nett.']},
+ calm:{p:.7,r:.85,pre:['…','Na gut.','Du schon wieder.'],end:['Mehr sage ich nicht.','War das alles?']},
+ hostile:{p:.1,r:.75,pre:['Kleiner Mensch.','Komm näher.','Du wagst es?'],end:['Ich merke mir dein Gesicht.','Die Tür hält nicht ewig.']}};
+const moodOf=e=>/extrem|hoch/i.test(e.danger)||/aggressiv|feindselig|angreif|greift/i.test(e.beh)?'hostile':/niedrig|ungef/i.test(e.danger)||/freundlich|friedlich|harmlos|zutraulich/i.test(e.beh+e.desc)?'friendly':'calm';
+const short=t=>String(t||'').split(/(?<=[.!?])\s/)[0].slice(0,140);
+function reply(e,i,inc){
+  const m=MOODS[moodOf(e)],q=(t,none)=>t?`In meiner Akte steht: „${short(t)}“ `:none+' ';
+  const a=[
+    e.name?`Ihr nennt mich ${e.name}. ${e.num} klingt so kalt.`:'Ihr habt mir nicht einmal einen Namen gegeben.',
+    q(e.desc,'Niemand hat aufgeschrieben, was ich bin.')+pick(['Ungefähr stimmt das.','Ihr habt etwas vergessen.']),
+    q(e.abil,'Ihr wisst nicht, was ich kann.')+(moodOf(e)==='hostile'?'Soll ich es dir zeigen?':'Aber nicht alles.'),
+    q(e.beh,'Ihr habt mich nie richtig beobachtet.')+'Würdest du anders handeln?',
+    e.cell?`Zelle ${e.cell}. `+(e.cont?q(e.cont,'')+(moodOf(e)==='friendly'?'Ein Kissen wäre schön.':'Glaubst du, das reicht?'):'Ohne Regeln für meine Eindämmung? Interessant.'):'Ich habe gar keine Zelle. Merkst du was?',
+    inc.length?`Du meinst „${inc[0].title}“? Das war nicht nur meine Schuld.`:'Ein Vorfall? Noch keiner. Noch.'];
+  return `${pick(m.pre)} ${a[i]} ${pick(m.end)}`;
+}
+const ASK=['Wie heißt du?','Was bist du?','Was kannst du?','Wie verhältst du dich?','Gefällt dir deine Zelle?','Erinnerst du dich an einen Vorfall?'];
+async function room(e){
+  const inc=(await recs()).filter(r=>r.type==='inc'&&r.scp&&normNum(r.scp)===e.num).reverse();
   const o=overlay('room',`<svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <rect width="400" height="420" fill="#0c0d0e"/><rect x="50" y="70" width="300" height="140" fill="#14181b" stroke="#303030" stroke-width="6"/>
   <g class="shadow"><ellipse cx="200" cy="140" rx="30" ry="36" fill="#000"/><path d="M135 270q10-90 65-90t65 90z" fill="#000"/><g class="eyes" fill="#C00000"><circle cx="189" cy="136" r="4"/><circle cx="211" cy="136" r="4"/></g></g>
@@ -51,12 +65,12 @@ function room(e){
   <rect x="180" y="222" width="40" height="66" rx="20" fill="#777" stroke="#222" stroke-width="3"/><path d="M184 238h32M182 250h36M182 262h36M186 274h28" stroke="#222" stroke-width="3"/>
   <g class="waves" fill="none" stroke="#C00000" stroke-width="4"><path d="M165 235q-14 18 0 38M148 225q-24 29 0 58M235 235q14 18 0 38M252 225q24 29 0 58"/></g>
   <circle class="rec" cx="28" cy="28" r="8" fill="#C00000"/><text x="44" y="34" fill="#F2F2F2" font-size="17">REC · ${esc(e.num)}</text></svg>
-  <p class="say" aria-live="polite">Das Mikrofon läuft. Stell deine Frage.</p><div class="qs">${QA.map((q,i)=>`<button data-q="${i}">${q[0]}</button>`).join('')}<button class="quit">Verhör beenden</button></div>`);
-  let n=0,timer;const out=o.querySelector('.say');
+  <p class="say" aria-live="polite">Das Mikrofon läuft. Stell deine Frage.</p><div class="qs">${ASK.map((q,i)=>`<button data-q="${i}">${q}</button>`).join('')}<button class="quit">Verhör beenden</button></div>`);
+  if(moodOf(e)==='hostile')o.classList.add('wake');let n=0,timer;const out=o.querySelector('.say');
   o.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{
-    clearInterval(timer);n++;let text=pick(QA[b.dataset.q][1]),i=0;
-    if(n===4){text='… Warum fragst du nicht, wer hinter dir sitzt?';o.classList.add('wake');beep(70,4,.3)}
-    beep(1200,1,.04);o.classList.add('talk');say(text,.1,.8);out.textContent='';
+    clearInterval(timer);n++;let text=reply(e,+b.dataset.q,inc),i=0;
+    if(n===4&&moodOf(e)!=='friendly'){text='… Warum fragst du nicht, wer hinter dir sitzt?';o.classList.add('wake');beep(70,4,.3)}
+    beep(1200,1,.04);o.classList.add('talk');say(text,MOODS[moodOf(e)].p,MOODS[moodOf(e)].r);out.textContent='';
     timer=setInterval(()=>{out.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(timer);o.classList.remove('talk')}},45)});
   o.querySelector('.quit').onclick=()=>{clearInterval(timer);try{speechSynthesis.cancel()}catch{}o.remove()};
 }
